@@ -94,7 +94,7 @@ The simulator publishes virtual wind for the rest of the Signal K stack. The pub
 - `environment.wind.speedApparent`
 - `environment.wind.angleApparent`
 
-The simulator uses the same true wind values with the active polar resource to calculate boat speed. The active polar must use the canonical `polar-format` structure provided by `signalk-polar-management`.
+The simulator uses the same true wind values with the active polar resource to calculate boat speed. It reads canonical `polarTable` (v1) and `polarSet` (v2) resources from `signalk-polar-management`. For a v2 resource it follows the active sailplan, with the `best` table used when no sailplan is selected.
 
 Polar extrapolation is disabled: below the calculated beat angle, the simulator follows the speeds present in the entered polar curve. If the polar has no usable speed for the requested conditions, the boat stops instead of inventing a performance value.
 
