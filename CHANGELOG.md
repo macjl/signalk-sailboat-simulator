@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.1] - 2026-12-02
+
+- Load both v1 polar tables and v2 polar sets, so selecting a v2 resource no longer stops the simulator with a polar format error.
+- Follow the active sailplan in a v2 set immediately, including when switching between sailplans in the same resource.
+
 ## [0.5.0] - 2026-12-02
 
 - Require `polar-math` 1.2.0 or newer within the 1.x series, and use its updated `polar-format` 2.x dependency.

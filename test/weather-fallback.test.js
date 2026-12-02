@@ -110,6 +110,53 @@ test('calculates boat speed from the active polar resource', async () => {
   assert.equal(values.find(value => value.path === 'navigation.speedOverGround')?.value, 2)
 })
 
+test('follows changes to the active sailplan in the same v2 polar resource', async t => {
+  const { axes, values, units, symmetry } = samplePolarTable()
+  const messages = []
+  const pluginErrors = []
+  const href = '/resources/polars/polar-set'
+  const selfPaths = { 'polars.activePolar.value': { href } }
+  const app = makeApp({
+    selfPaths,
+    resources: {
+      'polar-set': {
+        kind: 'polarSet',
+        schemaVersion: '2.0.0',
+        units,
+        symmetry,
+        best: { axes, values },
+        sailplans: [{ id: 'genoa', name: 'Main + genoa', table: { axes, values: { boatSpeedMatrix: [[2, 3, 2]] } } }]
+      }
+    },
+    observations: [weatherData({ speedTrue: 5, directionTrue: degToRad(90) })],
+    messages,
+    pluginErrors
+  })
+  const plugin = createPlugin(app)
+  t.after(() => plugin.stop())
+  plugin.start(makeOptions({
+    tickIntervalMs: 20,
+    initialState: { latitude: 43.63278, longitude: 7.14287, headingTrueDeg: 0 }
+  }))
+
+  const speed = () => publishedValues(messages).findLast(value => value.path === 'navigation.speedThroughWater')?.value
+  await waitForTick()
+  assert.equal(speed(), 4)
+
+  selfPaths['polars.activePolar.value'] = { href, sailplanId: 'genoa' }
+  await wait(40)
+  assert.equal(speed(), 3)
+
+  selfPaths['polars.activePolar.value'] = { href }
+  await wait(40)
+  assert.equal(speed(), 4)
+
+  selfPaths['polars.activePolar.value'] = { href, sailplanId: 'missing' }
+  await wait(40)
+  assert.equal(speed(), 0)
+  assert.match(pluginErrors.at(-1), /unknown polar sailplan id: missing/i)
+})
+
 test('uses the entered polar curve below the calculated beat angle', async () => {
   const messages = []
   const app = makeApp({

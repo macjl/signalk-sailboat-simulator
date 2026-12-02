@@ -174,6 +174,7 @@ module.exports = function createPlugin (app) {
       status: 'missingActivePolar',
       id: activePolar.id,
       href: activePolar.href,
+      sailplanId: activePolar.sailplanId ?? null,
       performanceFactor,
       speedState: null,
       speed: null,
@@ -195,7 +196,7 @@ module.exports = function createPlugin (app) {
       : null
 
     try {
-      const polar = await loadActivePolar(activePolar.id)
+      const polar = await loadActivePolar(activePolar.id, activePolar.sailplanId)
       const result = polar.speedAt({
         tws: inputs.windSpeedTrue,
         twa: windAngleTrueWater,
@@ -217,9 +218,10 @@ module.exports = function createPlugin (app) {
     }
   }
 
-  async function loadActivePolar (id) {
+  async function loadActivePolar (id, sailplanId) {
     const now = Date.now()
-    if (polarCache && polarCache.id === id && now - polarCache.loadedAt < POLAR_CACHE_MAX_AGE_MS) {
+    if (polarCache && polarCache.id === id && polarCache.sailplanId === sailplanId &&
+        now - polarCache.loadedAt < POLAR_CACHE_MAX_AGE_MS) {
       return polarCache.polar
     }
 
@@ -227,9 +229,11 @@ module.exports = function createPlugin (app) {
       throw new Error('Signal K resources API is not available')
     }
 
-    const table = await app.resourcesApi.getResource('polars', id)
-    const polar = Polar.fromTable(table)
-    polarCache = { id, polar, loadedAt: now }
+    const document = await app.resourcesApi.getResource('polars', id)
+    const polar = document?.kind === 'polarSet'
+      ? Polar.fromPolarSet(document, sailplanId)
+      : Polar.fromTable(document)
+    polarCache = { id, sailplanId, polar, loadedAt: now }
     return polar
   }
 
@@ -574,7 +578,8 @@ function activePolarFromValue (value) {
     id: typeof value.id === 'string' && value.id.trim()
       ? value.id.trim()
       : polarIdFromHref(href),
-    href
+    href,
+    sailplanId: value.sailplanId
   }
 }
 
