@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.0] - 2026-12-02
+
+- Require `polar-math` 1.2.0 or newer within the 1.x series, and use its updated `polar-format` 2.x dependency.
+- Update the repository lockfile to include the `fast-uri` 3.1.9 security fixes.
+
 ## [0.4.0] - 2026-09-15
 
 - Update `polar-math` to 1.1.1 so sparse polar rows are supported and beat-angle handling includes its latest fixes.
