@@ -6,6 +6,7 @@ const { degToRad, radToDeg } = require('../lib/angles')
 const {
   createInitialState,
   deriveWindAngleTrueWater,
+  isStranded,
   stepSimulation
 } = require('../lib/simulation-engine')
 const { apparentWindFromTrue, windSnapshotFromObservation } = require('../lib/wind')
@@ -143,6 +144,43 @@ test('grounding protection allows movement when heading away from shore', () => 
   assert.equal(state.speedOverGround, 10)
   assert.equal(state.groundingProtectionActive, false)
   assert.ok(state.position.longitude < -0.00008)
+})
+
+test('a boat held by grounding protection is stranded after the reset time', () => {
+  const options = makeOptions({
+    grounding: { enabled: true, minimumDistanceToShore: 20, resetAfterMinutes: 10 }
+  })
+  const ashore = { polarSpeed: 10, distanceToShore: 10 }
+  let state = createInitialState(options)
+  state = stepSimulation(state, ashore, options, 0)
+  state = stepSimulation(state, ashore, options, 9 * 60_000)
+  assert.equal(isStranded(state, options, 9 * 60_000), false)
+
+  state = stepSimulation(state, ashore, options, 10 * 60_000)
+  assert.equal(isStranded(state, options, 10 * 60_000), true)
+})
+
+test('steering clear of the shore restarts the stranding time', () => {
+  const options = makeOptions({
+    grounding: { enabled: true, minimumDistanceToShore: 20, resetAfterMinutes: 10 }
+  })
+  let state = createInitialState(options)
+  state = stepSimulation(state, { polarSpeed: 10, distanceToShore: 10 }, options, 0)
+  state = stepSimulation(state, { polarSpeed: 10, distanceToShore: 50 }, options, 60_000)
+  state = stepSimulation(state, { polarSpeed: 10, distanceToShore: 10 }, options, 120_000)
+
+  assert.equal(isStranded(state, options, 10 * 60_000 + 60_000), false)
+  assert.equal(isStranded(state, options, 10 * 60_000 + 120_000), true)
+})
+
+test('a boat is never stranded when the reset is off', () => {
+  const options = makeOptions({
+    grounding: { enabled: true, minimumDistanceToShore: 20, resetAfterMinutes: 0 }
+  })
+  let state = createInitialState(options)
+  state = stepSimulation(state, { polarSpeed: 10, distanceToShore: 10 }, options, 0)
+
+  assert.equal(isStranded(state, options, 24 * 60 * 60_000), false)
 })
 
 test('true wind angle is relative to heading and negative to port', () => {

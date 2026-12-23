@@ -1,7 +1,7 @@
 'use strict'
 
 const { Polar } = require('polar-math')
-const { createInitialState, stepSimulation } = require('./lib/simulation-engine')
+const { createInitialState, isStranded, stepSimulation } = require('./lib/simulation-engine')
 const { buildSchema } = require('./lib/plugin-schema')
 const { degToRad, radToDeg, wrap360Rad } = require('./lib/angles')
 const { apparentWindFromTrue, trueWindFromDirection, windSnapshotFromObservation } = require('./lib/wind')
@@ -41,7 +41,8 @@ const DEFAULT_OPTIONS = {
   },
   grounding: {
     enabled: true,
-    minimumDistanceToShore: 20
+    minimumDistanceToShore: 20,
+    resetAfterMinutes: 0
   },
   persistence: {
     enabled: true,
@@ -110,6 +111,7 @@ module.exports = function createPlugin (app) {
       await refreshWeather(now)
       const inputs = await readInputs()
       state = stepSimulation(state, inputs, options, now)
+      if (isStranded(state, options, now)) restartFromInitialState(now)
       publishState(inputs)
       persistState(now)
       updateRuntime(inputs)
@@ -122,6 +124,12 @@ module.exports = function createPlugin (app) {
     } finally {
       tickRunning = false
     }
+  }
+
+  function restartFromInitialState (now) {
+    state = { ...createInitialState(options), updatedAt: now }
+    lastStateSaveAt = 0
+    app.debug && app.debug('Sailboat simulator was held by grounding protection too long, restarting from the initial state')
   }
 
   function persistState (now) {

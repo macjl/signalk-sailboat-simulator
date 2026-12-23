@@ -127,7 +127,7 @@ The plugin intentionally keeps its configuration surface small:
   What it does: stops the simulated boat when it gets too close to shore, while still allowing headings that move away from the nearest shore.
   Requires: `navigation.distanceToShore`; for recovery-heading detection, also `navigation.shore.bearingTrue`.
   Recommended provider: install `signalk-distance-to-shore`.
-  Options: enable grounding protection and minimum distance to shore in meters.
+  Options: enable grounding protection, minimum distance to shore in meters, and the minutes after which a boat held by it starts again from the initial state.
 
 - `persistence`
   What it does: restores the last simulated position, heading and speed after Signal K restarts.
@@ -139,6 +139,8 @@ Signal K input paths, simulation tick timing, turn rate and persistence save tim
 ## Grounding Protection
 
 When `grounding.enabled` is true, the simulator reads `navigation.distanceToShore` and stops the virtual boat when the value is less than or equal to `grounding.minimumDistanceToShore`, which defaults to 20 meters. If `navigation.shore.bearingTrue` is available, the simulator still allows movement when the selected heading points away from the nearest shore.
+
+An unattended simulation, such as a public demo, can stay stranded for good once nobody steers it away from the shore. With `grounding.resetAfterMinutes` above 0, a boat held by grounding protection for that many minutes without a break starts again from the initial state. The default 0 leaves it where it stopped.
 
 The companion [`signalk-distance-to-shore`](https://github.com/macjl/signalk-distance-to-shore) plugin publishes `navigation.distanceToShore`, `navigation.shore.closestPoint` and `navigation.shore.bearingTrue` from a separately installed coastline chart.
 
