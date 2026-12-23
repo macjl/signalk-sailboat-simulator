@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.6.0] - 2026-12-23
+
+- Add `grounding.resetAfterMinutes` to return the simulated boat to its configured starting position and heading after continuous grounding protection. The default is `0` (disabled), so existing configurations keep their behavior.
+
 ## [0.5.1] - 2026-12-02
 
 - Load both v1 polar tables and v2 polar sets, so selecting a v2 resource no longer stops the simulator with a polar format error.
